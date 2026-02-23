@@ -1,0 +1,27 @@
+{
+  "name": "TRIPLAN — 旅程最適化",
+  "short_name": "TRIPLAN",
+  "description": "目的地を入力するだけで最適な旅程を自動生成するアプリ",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0f1e",
+  "theme_color": "#3b82f6",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["travel", "navigation"],
+  "lang": "ja",
+  "screenshots": []
+}
