@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRIPLAN — 旅程最適化</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Zen+Kaku+Gothic+New:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #0a0f1e;
+  --surface: #111827;
+  --surface2: #1a2235;
+  --border: #1f2d45;
+  --border2: #2d3d58;
+  --text: #e8edf5;
+  --text-muted: #6b7fa3;
+  --accent: #3b82f6;
+  --accent2: #06b6d4;
+  --accent3: #f59e0b;
+  --danger: #ef4444;
+  --success: #10b981;
+  --glow: rgba(59,130,246,0.15);
+
+  --c1: #3b82f6;
+  --c2: #06b6d4;
+  --c3: #8b5cf6;
+  --c4: #f59e0b;
+  --c5: #ef4444;
+  --c6: #10b981;
+  --c7: #f97316;
+  --c8: #ec4899;
+}
+
+body {
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* STARS BG */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 15% 20%, rgba(255,255,255,.3) 0%, transparent 100%),
+    radial-gradient(1px 1px at 45% 60%, rgba(255,255,255,.2) 0%, transparent 100%),
+    radial-gradient(1px 1px at 70% 30%, rgba(255,255,255,.25) 0%, transparent 100%),
+    radial-gradient(1px 1px at 85% 75%, rgba(255,255,255,.15) 0%, transparent 100%),
+    radial-gradient(1px 1px at 30% 85%, rgba(255,255,255,.2) 0%, transparent 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* HEADER */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(10,15,30,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.logo {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.5rem;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -.02em;
+}
+.logo-sub {
+  font-size: .7rem;
+  font-family: 'DM Mono', monospace;
+  color: var(--text-muted);
+  padding: 3px 8px;
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+}
+header nav { margin-left: auto; display: flex; gap: .5rem; align-items: center; }
+.nav-pill {
+  padding: .3rem .8rem;
+  border-radius: 20px;
+  font-size: .78rem;
+  font-family: 'DM Mono', monospace;
+  cursor: pointer;
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--text-muted);
+  transition: all .2s;
+}
+.nav-pill:hover, .nav-pill.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+/* LAYOUT */
+.app {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  height: calc(100vh - 60px);
+}
+
+/* SIDEBAR */
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.section {
+  padding: 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+.section-title {
+  font-size: .7rem;
+  font-family: 'DM Mono', monospace;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  margin-bottom: .75rem;
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+.section-title::before {
+  content: '';
+  display: block;
+  width: 3px;
+  height: 12px;
+  background: linear-gradient(to bottom, var(--accent), var(--accent2));
+  border-radius: 2px;
+}
+
+/* INPUT */
+.add-input-row {
+  display: flex;
+  gap: .4rem;
+  margin-bottom: .75rem;
+}
+.add-input-row input {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: .55rem .85rem;
+  color: var(--text);
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+  font-size: .88rem;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+.add-input-row input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(59,130,246,.15);
+}
+.add-input-row input::placeholder { color: var(--text-muted); }
+.btn-plus {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform .15s, opacity .15s;
+}
+.btn-plus:hover { transform: scale(1.08); }
+
+/* DEST CHIPS */
+.dest-list { display: flex; flex-direction: column; gap: .35rem; }
+.dest-chip {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .55rem .75rem;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  cursor: grab;
+  animation: fadeIn .2s ease;
+  transition: border-color .2s, background .2s;
+  position: relative;
+  overflow: hidden;
+}
+.dest-chip::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--chip-color, var(--accent));
+}
+.dest-chip:hover { border-color: var(--border2); background: var(--border); }
+.dest-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--chip-color, var(--accent));
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .7rem;
+  font-family: 'DM Mono', monospace;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+.dest-name { flex: 1; font-size: .88rem; font-weight: 500; }
+.dest-rm {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-size: .8rem;
+  transition: color .15s, background .15s;
+}
+.dest-rm:hover { color: var(--danger); background: rgba(239,68,68,.1); }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* SETTINGS */
+.settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.setting-item label {
+  display: block;
+  font-size: .7rem;
+  font-family: 'DM Mono', monospace;
+  color: var(--text-muted);
+  margin-bottom: .3rem;
+}
+.setting-item select,
+.setting-item input[type=text] {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  padding: .45rem .6rem;
+  color: var(--text);
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+  font-size: .82rem;
+  outline: none;
+  transition: border-color .2s;
+}
+.setting-item select:focus,
+.setting-item input:focus { border-color: var(--accent); }
+.setting-item select option { background: var(--surface2); }
+
+/* PRESETS */
+.preset-row { display: flex; gap: .4rem; flex-wrap: wrap; }
+.preset-btn {
+  padding: .3rem .65rem;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  color: var(--text-muted);
+  font-size: .75rem;
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+  cursor: pointer;
+  transition: all .2s;
+}
+.preset-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(59,130,246,.1); }
+
+/* OPTIMIZE BTN */
+.btn-optimize {
+  margin: 1.25rem;
+  padding: .9rem;
+  background: linear-gradient(135deg, var(--accent), #1d4ed8);
+  border: none;
+  border-radius: 10px;
+  color: white;
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.05rem;
+  letter-spacing: .02em;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: transform .15s, box-shadow .2s;
+  box-shadow: 0 4px 24px rgba(59,130,246,.3);
+}
+.btn-optimize::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,.1), transparent);
+  opacity: 0;
+  transition: opacity .2s;
+}
+.btn-optimize:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(59,130,246,.4); }
+.btn-optimize:hover::before { opacity: 1; }
+.btn-optimize:active { transform: none; }
+.btn-optimize:disabled { background: var(--border2); box-shadow: none; cursor: not-allowed; transform: none; color: var(--text-muted); }
+
+/* MAIN AREA */
+.main {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* TAB BAR */
+.tab-bar {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  padding: 0 1.5rem;
+}
+.tab {
+  padding: .85rem 1.25rem;
+  font-size: .82rem;
+  font-family: 'DM Mono', monospace;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color .2s, border-color .2s;
+  white-space: nowrap;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* CONTENT PANE */
+.content-pane {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+.pane { position: absolute; inset: 0; overflow-y: auto; display: none; }
+.pane.active { display: block; }
+.pane::-webkit-scrollbar { width: 4px; }
+.pane::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* MAP PANE */
+#pane-map {
+  display: none;
+  padding: 0;
+}
+#pane-map.active { display: block; }
+
+/* VISUAL MAP CANVAS */
+.map-canvas-wrapper {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  background: linear-gradient(180deg, #0d1b35 0%, #0a1525 100%);
+  overflow: hidden;
+}
+.map-canvas-wrapper svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* PLACEHOLDER */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 1rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+.empty-icon {
+  width: 72px;
+  height: 72px;
+  background: var(--surface2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  margin-bottom: .5rem;
+}
+.empty-state h3 { font-family: 'DM Serif Display', serif; font-size: 1.3rem; color: var(--text); }
+.empty-state p { font-size: .85rem; max-width: 280px; line-height: 1.6; }
+
+/* SUMMARY BAR */
+.summary-bar {
+  display: flex;
+  gap: 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.summary-item {
+  flex: 1;
+  padding: .85rem 1rem;
+  border-right: 1px solid var(--border);
+  text-align: center;
+}
+.summary-item:last-child { border-right: none; }
+.sum-label { font-size: .65rem; font-family: 'DM Mono', monospace; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: .2rem; }
+.sum-val { font-size: 1.1rem; font-family: 'DM Mono', monospace; font-weight: 500; color: var(--accent); }
+.sum-val.green { color: var(--success); }
+.sum-val.amber { color: var(--accent3); }
+
+/* ROUTE TIMELINE */
+.route-timeline { padding: 1.5rem; }
+.route-node {
+  display: flex;
+  gap: 1rem;
+  animation: riseIn .35s ease both;
+}
+.node-track {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 36px;
+  flex-shrink: 0;
+}
+.node-dot {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--dot-color, var(--accent));
+  background: rgba(59,130,246,.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'DM Mono', monospace;
+  font-size: .75rem;
+  color: var(--dot-color, var(--accent));
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+.node-dot.start { background: var(--accent); color: white; border-color: var(--accent); }
+.node-dot.end { background: var(--danger); color: white; border-color: var(--danger); }
+.node-connector {
+  flex: 1;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--from-color, var(--border2)), var(--to-color, var(--border2)));
+  margin: 0;
+  min-height: 60px;
+  position: relative;
+}
+.node-connector::after {
+  content: '▾';
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: .7rem;
+  color: var(--to-color, var(--text-muted));
+}
+.node-body {
+  flex: 1;
+  padding-bottom: 1rem;
+}
+.node-header { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; margin-bottom: .4rem; }
+.node-title { font-size: 1rem; font-weight: 700; }
+.node-time { font-size: .75rem; font-family: 'DM Mono', monospace; color: var(--accent2); white-space: nowrap; }
+
+/* LEG CARD */
+.leg-card {
+  margin: .2rem 0 .5rem;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.leg-header {
+  padding: .6rem .9rem;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  border-bottom: 1px solid var(--border);
+  font-size: .78rem;
+  color: var(--text-muted);
+}
+.leg-dist-badge {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  padding: 2px 8px;
+  font-family: 'DM Mono', monospace;
+  font-size: .7rem;
+  color: var(--text-muted);
+  margin-left: auto;
+}
+.transport-options { padding: .5rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+.t-opt {
+  padding: .6rem .5rem;
+  border-radius: 8px;
+  border: 1px solid var(--border2);
+  background: var(--surface);
+  text-align: center;
+  cursor: pointer;
+  transition: all .2s;
+  position: relative;
+}
+.t-opt:hover { border-color: var(--accent); background: rgba(59,130,246,.05); }
+.t-opt.selected { border-color: var(--t-color, var(--accent)); background: rgba(59,130,246,.1); }
+.t-opt.best-badge::after {
+  content: 'BEST';
+  position: absolute;
+  top: -8px;
+  right: 4px;
+  font-size: .55rem;
+  font-family: 'DM Mono', monospace;
+  background: var(--accent3);
+  color: var(--bg);
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-weight: 700;
+}
+.t-icon { font-size: 1.2rem; margin-bottom: .2rem; }
+.t-name { font-size: .65rem; color: var(--text-muted); margin-bottom: .4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t-time { font-size: .78rem; font-family: 'DM Mono', monospace; font-weight: 500; color: var(--text); }
+.t-cost { font-size: .72rem; font-family: 'DM Mono', monospace; color: var(--success); }
+.t-comfort { font-size: .55rem; color: var(--accent3); letter-spacing: -1px; }
+
+/* SCHEDULE */
+.schedule-pane-inner { padding: 1.5rem; }
+.day-block { margin-bottom: 2rem; }
+.day-label {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.1rem;
+  color: var(--accent);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+.day-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, var(--border2), transparent);
+}
+.sched-row {
+  display: grid;
+  grid-template-columns: 56px 12px 1fr;
+  gap: 0 .75rem;
+  align-items: stretch;
+  animation: riseIn .3s ease both;
+}
+.sched-time {
+  font-family: 'DM Mono', monospace;
+  font-size: .75rem;
+  color: var(--accent2);
+  text-align: right;
+  padding-top: 2px;
+}
+.sched-track {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.sched-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--s-color, var(--accent));
+  flex-shrink: 0;
+}
+.sched-line {
+  flex: 1;
+  width: 2px;
+  background: var(--border2);
+  min-height: 28px;
+}
+.sched-body {
+  padding-bottom: 1rem;
+}
+.sched-title { font-size: .9rem; font-weight: 600; }
+.sched-sub { font-size: .77rem; color: var(--text-muted); margin-top: 2px; }
+.sched-tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 3px;
+  font-size: .65rem;
+  font-family: 'DM Mono', monospace;
+  margin-right: 4px;
+}
+.tag-visit { background: rgba(16,185,129,.15); color: var(--success); }
+.tag-move  { background: rgba(59,130,246,.15);  color: var(--accent); }
+.tag-break { background: rgba(245,158,11,.15);  color: var(--accent3); }
+
+/* COST TABLE */
+.cost-pane-inner { padding: 1.5rem; }
+.cost-section-title {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1rem;
+  color: var(--text);
+  margin-bottom: 1rem;
+  padding-bottom: .5rem;
+  border-bottom: 1px solid var(--border);
+}
+.cost-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .82rem;
+}
+.cost-table th {
+  font-family: 'DM Mono', monospace;
+  font-size: .67rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--text-muted);
+  padding: .5rem .75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.cost-table td {
+  padding: .6rem .75rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.cost-table tr:hover td { background: var(--surface2); }
+.cost-table .mono { font-family: 'DM Mono', monospace; font-size: .78rem; }
+.cost-table .green { color: var(--success); }
+.cost-table .blue { color: var(--accent); }
+.cost-table .amber { color: var(--accent3); }
+.badge-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: .7rem;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+}
+
+/* MODE COMPARISON CARDS */
+.mode-compare {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: .75rem;
+  margin-bottom: 1.5rem;
+}
+.mode-card {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 1rem;
+  animation: riseIn .3s ease both;
+  transition: transform .2s, border-color .2s;
+}
+.mode-card:hover { transform: translateY(-3px); border-color: var(--border2); }
+.mode-card.highlight { border-color: var(--accent); background: rgba(59,130,246,.07); }
+.mc-badge { font-size: .65rem; font-family: 'DM Mono', monospace; color: var(--accent3); margin-bottom: .3rem; }
+.mc-icon { font-size: 1.6rem; margin-bottom: .4rem; }
+.mc-name { font-weight: 700; font-size: .9rem; margin-bottom: .75rem; }
+.mc-stats { display: flex; flex-direction: column; gap: .35rem; }
+.mc-stat { display: flex; justify-content: space-between; font-size: .78rem; }
+.mc-stat-label { color: var(--text-muted); }
+.mc-stat-val { font-family: 'DM Mono', monospace; font-weight: 500; }
+
+/* SVG MAP */
+.map-bg-grid line { stroke: rgba(59,130,246,.05); stroke-width: 1; }
+.map-route-line { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: drawLine 1.5s ease forwards; }
+@keyframes drawLine { to { stroke-dashoffset: 0; } }
+.map-node circle { filter: drop-shadow(0 0 8px currentColor); }
+.map-node text { font-family: 'DM Mono', monospace; }
+.pulse-ring { animation: pulseRing 2s infinite; }
+@keyframes pulseRing {
+  0% { r: 12; opacity: .8; }
+  100% { r: 24; opacity: 0; }
+}
+
+/* LOADING */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10,15,30,.8);
+  backdrop-filter: blur(8px);
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.loading-overlay.show { display: flex; }
+.spinner {
+  width: 48px;
+  height: 48px;
+  position: relative;
+}
+.spinner::before, .spinner::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  border: 3px solid transparent;
+}
+.spinner::before {
+  inset: 0;
+  border-top-color: var(--accent);
+  animation: spin 1s linear infinite;
+}
+.spinner::after {
+  inset: 8px;
+  border-top-color: var(--accent2);
+  animation: spin .7s linear infinite reverse;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text { font-family: 'DM Mono', monospace; font-size: .85rem; color: var(--text-muted); }
+.loading-steps { display: flex; flex-direction: column; gap: .3rem; align-items: center; }
+.loading-step { font-size: .75rem; font-family: 'DM Mono', monospace; color: var(--text-muted); opacity: 0; }
+.loading-step.show { animation: fadeShow .4s ease forwards; }
+@keyframes fadeShow { to { opacity: 1; color: var(--accent2); } }
+
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* COLOR VARS */
+.c0 { --chip-color: var(--c1); --dot-color: var(--c1); }
+.c1 { --chip-color: var(--c2); --dot-color: var(--c2); }
+.c2 { --chip-color: var(--c3); --dot-color: var(--c3); }
+.c3 { --chip-color: var(--c4); --dot-color: var(--c4); }
+.c4 { --chip-color: var(--c5); --dot-color: var(--c5); }
+.c5 { --chip-color: var(--c6); --dot-color: var(--c6); }
+.c6 { --chip-color: var(--c7); --dot-color: var(--c7); }
+.c7 { --chip-color: var(--c8); --dot-color: var(--c8); }
+
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .sidebar { max-height: 50vh; }
+  .mode-compare { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">TRIPLAN</div>
+  <span class="logo-sub">v2.0 // 旅程最適化</span>
+  <nav>
+    <button class="nav-pill" onclick="openHelp()">？ 使い方</button>
+  </nav>
+</header>
+
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-steps">
+    <div class="loading-step" id="ls1">◈ 目的地データを解析中...</div>
+    <div class="loading-step" id="ls2">◈ 距離マトリクスを計算中...</div>
+    <div class="loading-step" id="ls3">◈ TSP最適化アルゴリズム実行中...</div>
+    <div class="loading-step" id="ls4">◈ 交通手段を評価中...</div>
+    <div class="loading-step" id="ls5">◈ スケジュールを生成中...</div>
+  </div>
+</div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="section">
+      <div class="section-title">目的地</div>
+      <div class="add-input-row">
+        <input type="text" id="destInput" placeholder="スポット名を入力..." />
+        <button class="btn-plus" onclick="addDest()">＋</button>
+      </div>
+      <div class="dest-list" id="destList">
+        <div style="text-align:center;padding:.75rem;font-size:.78rem;color:var(--text-muted);font-family:'DM Mono',monospace;">
+          目的地を追加してください
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">設定</div>
+      <div class="settings-grid">
+        <div class="setting-item">
+          <label>出発地</label>
+          <input type="text" id="startPoint" placeholder="例: 東京駅" />
+        </div>
+        <div class="setting-item">
+          <label>優先モード</label>
+          <select id="priority">
+            <option value="time">⏱ 時間優先</option>
+            <option value="cost">💴 コスト優先</option>
+            <option value="comfort">🛋 快適さ優先</option>
+          </select>
+        </div>
+        <div class="setting-item">
+          <label>開始時刻</label>
+          <select id="startTime">
+            <option value="8">08:00</option>
+            <option value="9" selected>09:00</option>
+            <option value="10">10:00</option>
+          </select>
+        </div>
+        <div class="setting-item">
+          <label>旅行日数</label>
+          <select id="numDays">
+            <option value="1" selected>1日</option>
+            <option value="2">2日</option>
+            <option value="3">3日</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">サンプル</div>
+      <div class="preset-row">
+        <button class="preset-btn" onclick="loadPreset('tokyo')">🗼 東京</button>
+        <button class="preset-btn" onclick="loadPreset('kyoto')">⛩ 京都</button>
+        <button class="preset-btn" onclick="loadPreset('osaka')">🦀 大阪</button>
+        <button class="preset-btn" onclick="loadPreset('sapporo')">🦀 札幌</button>
+      </div>
+    </div>
+
+    <button class="btn-optimize" id="optimizeBtn" onclick="optimize()" disabled>
+      ✦ 旅程を最適化する
+    </button>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main" id="main">
+    <!-- Empty state -->
+    <div class="content-pane" id="emptyPane" style="position:relative;display:block;">
+      <div class="empty-state">
+        <div class="empty-icon">🗺️</div>
+        <h3>旅程を計画しよう</h3>
+        <p>左サイドバーから目的地を追加して<br>「旅程を最適化する」を押してください。</p>
+        <p style="font-size:.75rem;font-family:'DM Mono',monospace;color:var(--border2);margin-top:.5rem;">サンプルをロードしてすぐ試すこともできます →</p>
+      </div>
+    </div>
+
+    <!-- Result area (hidden until optimized) -->
+    <div id="resultArea" style="display:none;flex-direction:column;height:100%;">
+      <!-- Summary Bar -->
+      <div class="summary-bar" id="summaryBar"></div>
+
+      <!-- Tabs -->
+      <div class="tab-bar">
+        <div class="tab active" onclick="switchTab('map')">🗺 マップ</div>
+        <div class="tab" onclick="switchTab('route')">📍 ルート詳細</div>
+        <div class="tab" onclick="switchTab('schedule')">📅 スケジュール</div>
+        <div class="tab" onclick="switchTab('cost')">💴 コスト比較</div>
+      </div>
+
+      <div class="content-pane" style="position:relative;display:flex;flex:1;overflow:hidden;">
+        <div class="pane active" id="pane-map">
+          <div class="map-canvas-wrapper">
+            <svg id="mapSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+        </div>
+        <div class="pane" id="pane-route">
+          <div class="route-timeline" id="routeTimeline"></div>
+        </div>
+        <div class="pane" id="pane-schedule">
+          <div class="schedule-pane-inner" id="scheduleContent"></div>
+        </div>
+        <div class="pane" id="pane-cost">
+          <div class="cost-pane-inner" id="costContent"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ─────────────────────────────────────────
+// DATA
+// ─────────────────────────────────────────
+const COLORS = ['#3b82f6','#06b6d4','#8b5cf6','#f59e0b','#ef4444','#10b981','#f97316','#ec4899'];
+
+const TRANSPORT = {
+  train:  { name: '電車',   icon: '🚃', comfort: 4, costPer: 18, speedKmh: 40,  note: '定時性◎' },
+  subway: { name: '地下鉄', icon: '🚇', comfort: 3, costPer: 15, speedKmh: 35,  note: '都市部最速' },
+  bus:    { name: 'バス',   icon: '🚌', comfort: 2, costPer: 10, speedKmh: 22,  note: '安価・渋滞注意' },
+  taxi:   { name: 'タクシー',icon: '🚕', comfort: 5, costPer: 90, speedKmh: 35, note: 'ドアtoドア' },
+  walk:   { name: '徒歩',   icon: '🚶', comfort: 3, costPer: 0,  speedKmh: 4.5, note: '無料・散策◎' },
+  bike:   { name: 'シェアサイクル', icon: '🚲', comfort: 3, costPer: 8, speedKmh: 14, note: '観光に最適' },
+};
+
+const PRESETS = {
+  tokyo:   { start: '東京駅', dests: ['浅草寺','上野動物園','秋葉原','新宿御苑','渋谷スカイ','東京タワー','お台場'] },
+  kyoto:   { start: '京都駅', dests: ['金閣寺','嵐山竹林','伏見稲荷大社','清水寺','二条城','錦市場','哲学の道'] },
+  osaka:   { start: '大阪駅', dests: ['道頓堀','大阪城','黒門市場','通天閣','住吉大社','万博記念公園'] },
+  sapporo: { start: '新千歳空港', dests: ['札幌時計台','大通公園','藻岩山','円山動物園','白い恋人パーク','北海道神宮'] },
+};
+
+// ─────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────
+let destinations = [];
+let idCounter = 0;
+let currentResult = null;
+
+// ─────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────
+function seededRand(seed) {
+  let s = seed;
+  return () => { s = (s * 1664525 + 1013904223) & 0xffffffff; return Math.abs(s) / 0x7fffffff; };
+}
+
+function mockDistKm(a, b) {
+  let seed = 0;
+  for (let c of (a + b + 'dist')) seed += c.charCodeAt(0);
+  const r = seededRand(seed)();
+  return +(1.5 + r * 14).toFixed(1);
+}
+
+function getTransportOptions(distKm, priority) {
+  const opts = Object.entries(TRANSPORT).map(([key, m]) => {
+    const timeMin = Math.round(distKm / m.speedKmh * 60);
+    const yen = Math.round(distKm * m.costPer / (m.speedKmh < 10 ? 1 : 1.2));
+    return { key, ...m, timeMin, yen,
+      score: priority === 'time'    ? -timeMin
+           : priority === 'cost'    ? -yen
+           : m.comfort
+    };
+  }).filter(o => {
+    if (distKm < 1.2) return ['walk','bike','subway','bus'].includes(o.key);
+    if (distKm > 12)  return !['walk','bike'].includes(o.key);
+    return true;
+  });
+  return opts.sort((a,b) => b.score - a.score);
+}
+
+function nearestNeighbor(nodes) {
+  if (!nodes.length) return [];
+  const rem = [...nodes], route = [rem.shift()];
+  while (rem.length) {
+    const last = route[route.length-1];
+    let bi = 0, bd = Infinity;
+    rem.forEach((n,i) => { const d = mockDistKm(last,n); if (d<bd) { bd=d; bi=i; } });
+    route.push(rem.splice(bi,1)[0]);
+  }
+  return route;
+}
+
+function fmt(totalMin) {
+  const h = Math.floor(totalMin/60), m = totalMin%60;
+  return h ? `${h}h ${m}m` : `${m}m`;
+}
+function fmtTime(minutesFromMidnight) {
+  const h = Math.floor(minutesFromMidnight/60), m = minutesFromMidnight%60;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+}
+
+// ─────────────────────────────────────────
+// UI FUNCTIONS
+// ─────────────────────────────────────────
+function addDest(name) {
+  const inp = document.getElementById('destInput');
+  const val = name || inp.value.trim();
+  if (!val) return;
+  destinations.push({ id: idCounter++, name: val });
+  inp.value = '';
+  renderDestList();
+  document.getElementById('optimizeBtn').disabled = destinations.length < 2;
+}
+
+function removeDest(id) {
+  destinations = destinations.filter(d => d.id !== id);
+  renderDestList();
+  document.getElementById('optimizeBtn').disabled = destinations.length < 2;
+}
+
+function renderDestList() {
+  const list = document.getElementById('destList');
+  if (!destinations.length) {
+    list.innerHTML = `<div style="text-align:center;padding:.75rem;font-size:.78rem;color:var(--text-muted);font-family:'DM Mono',monospace;">目的地を追加してください</div>`;
+    return;
+  }
+  list.innerHTML = destinations.map((d, i) => {
+    const ci = i % COLORS.length;
+    return `<div class="dest-chip c${ci}" style="--chip-color:${COLORS[ci]}">
+      <div class="dest-dot" style="background:${COLORS[ci]}">${i+1}</div>
+      <span class="dest-name">${d.name}</span>
+      <button class="dest-rm" onclick="removeDest(${d.id})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function loadPreset(key) {
+  const p = PRESETS[key];
+  destinations = [];
+  idCounter = 0;
+  document.getElementById('startPoint').value = p.start;
+  p.dests.forEach(name => destinations.push({ id: idCounter++, name }));
+  renderDestList();
+  document.getElementById('optimizeBtn').disabled = false;
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const names = ['map','route','schedule','cost'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  document.getElementById(`pane-${name}`).classList.add('active');
+}
+
+// ─────────────────────────────────────────
+// OPTIMIZE
+// ─────────────────────────────────────────
+async function optimize() {
+  const loading = document.getElementById('loading');
+  loading.classList.add('show');
+
+  const steps = ['ls1','ls2','ls3','ls4','ls5'];
+  for (let i = 0; i < steps.length; i++) {
+    await new Promise(r => setTimeout(r, 220));
+    document.getElementById(steps[i]).classList.add('show');
+  }
+  await new Promise(r => setTimeout(r, 300));
+  loading.classList.remove('show');
+
+  const priority = document.getElementById('priority').value;
+  const startHour = parseInt(document.getElementById('startTime').value);
+  const numDays = parseInt(document.getElementById('numDays').value);
+  const startPoint = document.getElementById('startPoint').value.trim() || '出発地';
+
+  const names = destinations.map(d => d.name);
+  const optimized = nearestNeighbor(names);
+  const fullRoute = [startPoint, ...optimized];
+
+  // Build legs
+  const legs = [];
+  for (let i = 0; i < fullRoute.length - 1; i++) {
+    const from = fullRoute[i], to = fullRoute[i+1];
+    const dist = mockDistKm(from, to);
+    const opts = getTransportOptions(dist, priority);
+    legs.push({ from, to, dist, opts });
+  }
+
+  // Totals
+  const totalMovMin = legs.reduce((s,l) => s + l.opts[0].timeMin, 0);
+  const visitMin = names.length * 60;
+  const totalMin = totalMovMin + visitMin;
+  const totalYen = legs.reduce((s,l) => s + l.opts[0].yen, 0);
+  const totalKm  = +legs.reduce((s,l) => s + l.dist, 0).toFixed(1);
+
+  currentResult = { fullRoute, legs, priority, startHour, numDays, totalMovMin, visitMin, totalMin, totalYen, totalKm, names };
+
+  // Show result area
+  document.getElementById('emptyPane').style.display = 'none';
+  const ra = document.getElementById('resultArea');
+  ra.style.display = 'flex';
+
+  // Summary
+  document.getElementById('summaryBar').innerHTML = `
+    <div class="summary-item"><div class="sum-label">総距離</div><div class="sum-val">${totalKm} km</div></div>
+    <div class="summary-item"><div class="sum-label">総移動時間</div><div class="sum-val amber">${fmt(totalMovMin)}</div></div>
+    <div class="summary-item"><div class="sum-label">移動コスト（推奨）</div><div class="sum-val green">¥${totalYen.toLocaleString()}</div></div>
+    <div class="summary-item"><div class="sum-label">観光込み合計</div><div class="sum-val">${fmt(totalMin)}</div></div>
+    <div class="summary-item"><div class="sum-label">スポット数</div><div class="sum-val">${names.length} ヶ所</div></div>
+  `;
+
+  renderMap();
+  renderRoute();
+  renderSchedule();
+  renderCost();
+
+  // Reset loading steps for next time
+  steps.forEach(s => document.getElementById(s).classList.remove('show'));
+
+  switchTab('map');
+}
+
+// ─────────────────────────────────────────
+// MAP (SVG)
+// ─────────────────────────────────────────
+function renderMap() {
+  const svg = document.getElementById('mapSvg');
+  const { fullRoute, legs } = currentResult;
+
+  // Generate pseudo positions via seeded random
+  const positions = fullRoute.map((name, i) => {
+    const seed = name.split('').reduce((s,c) => s + c.charCodeAt(0), i * 137);
+    const r = seededRand(seed);
+    return { x: 60 + r() * 680, y: 60 + r() * 480, name };
+  });
+
+  // Build grid lines
+  const gridLines = [];
+  for (let x = 0; x <= 800; x += 80) gridLines.push(`<line x1="${x}" y1="0" x2="${x}" y2="600"/>`);
+  for (let y = 0; y <= 600; y += 60) gridLines.push(`<line x1="0" y1="${y}" x2="800" y2="${y}"/>`);
+
+  // Route path
+  const pathD = positions.map((p,i) => `${i===0?'M':'L'}${p.x},${p.y}`).join(' ');
+
+  // Nodes
+  const nodes = positions.map((p,i) => {
+    const col = i === 0 ? '#3b82f6' : COLORS[(i-1) % COLORS.length];
+    const label = i === 0 ? '▸' : i;
+    return `
+      <g class="map-node" transform="translate(${p.x},${p.y})">
+        <circle class="pulse-ring" r="12" fill="none" stroke="${col}" stroke-width="1.5" opacity=".6" style="animation-delay:${i*0.2}s"/>
+        <circle r="10" fill="${col}" opacity=".15"/>
+        <circle r="7" fill="${col}"/>
+        <text x="0" y="4" text-anchor="middle" fill="white" font-size="8" font-weight="700">${label}</text>
+        <rect x="${p.x > 600 ? -80 : 14}" y="-10" width="70" height="20" rx="4" fill="rgba(10,15,30,.85)" transform="translate(${p.x > 600 ? -p.x+p.x : 0})"/>
+        <text x="${p.x > 600 ? -43 : 49}" y="4" text-anchor="middle" fill="white" font-size="9" font-family="'DM Mono',monospace">${p.name.length > 8 ? p.name.slice(0,7)+'…' : p.name}</text>
+      </g>`;
+  });
+
+  // Arrow markers along route
+  const arrows = positions.slice(0,-1).map((p, i) => {
+    const np = positions[i+1];
+    const mx = (p.x + np.x)/2, my = (p.y + np.y)/2;
+    const dx = np.x-p.x, dy = np.y-p.y;
+    const ang = Math.atan2(dy,dx) * 180/Math.PI;
+    const col = COLORS[i % COLORS.length];
+    const dist = currentResult.legs[i].dist;
+    return `
+      <g transform="translate(${mx},${my}) rotate(${ang})">
+        <circle r="10" fill="rgba(10,15,30,.8)" stroke="${col}" stroke-width="1"/>
+        <text x="0" y="4" text-anchor="middle" fill="${col}" font-size="8" font-family="'DM Mono',monospace">▶</text>
+      </g>
+      <text x="${mx}" y="${my - 16}" text-anchor="middle" fill="${col}" font-size="9" font-family="'DM Mono',monospace" opacity=".8">${dist}km</text>
+    `;
+  });
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="routeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#3b82f6"/>
+        <stop offset="100%" stop-color="#06b6d4"/>
+      </linearGradient>
+      <filter id="glow">
+        <feGaussianBlur stdDeviation="3" result="blur"/>
+        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <!-- Grid -->
+    <g class="map-bg-grid" opacity=".3">${gridLines.join('')}</g>
+    <!-- Glow route -->
+    <path d="${pathD}" fill="none" stroke="url(#routeGrad)" stroke-width="8" opacity=".15" filter="url(#glow)"/>
+    <!-- Main route -->
+    <path d="${pathD}" class="map-route-line" stroke="url(#routeGrad)" stroke-width="2.5" opacity=".8" style="animation-delay:.2s"/>
+    <!-- Arrows & distances -->
+    ${arrows.join('')}
+    <!-- Nodes -->
+    ${nodes.join('')}
+  `;
+}
+
+// ─────────────────────────────────────────
+// ROUTE DETAIL
+// ─────────────────────────────────────────
+function renderRoute() {
+  const { fullRoute, legs } = currentResult;
+  const container = document.getElementById('routeTimeline');
+
+  const html = fullRoute.map((place, i) => {
+    const col = i === 0 ? '#3b82f6' : COLORS[(i-1) % COLORS.length];
+    const isLast = i === fullRoute.length - 1;
+    const leg = legs[i]; // leg from this node to next
+
+    let legHTML = '';
+    if (leg) {
+      const opts = leg.opts.slice(0, 5);
+      const transportCols = ['#3b82f6','#06b6d4','#8b5cf6','#f59e0b','#10b981'];
+      legHTML = `
+        <div class="leg-card">
+          <div class="leg-header">
+            <span>🧭 ${place} → ${fullRoute[i+1]}</span>
+            <span class="leg-dist-badge">📏 ${leg.dist}km</span>
+          </div>
+          <div class="transport-options" style="grid-template-columns:repeat(${Math.min(opts.length,5)},1fr)">
+            ${opts.map((o, j) => `
+              <div class="t-opt ${j===0?'best-badge':''} ${j===0?'selected':''}"
+                   style="--t-color:${transportCols[j]};${j===0?`border-color:${transportCols[j]};background:${transportCols[j]}22`:''}">
+                <div class="t-icon">${o.icon}</div>
+                <div class="t-name">${o.name}</div>
+                <div class="t-time">${o.timeMin}分</div>
+                <div class="t-cost">${o.yen > 0 ? '¥'+o.yen.toLocaleString() : '無料'}</div>
+                <div class="t-comfort">${'★'.repeat(o.comfort)}${'☆'.repeat(5-o.comfort)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>`;
+    }
+
+    return `
+      <div class="route-node" style="animation-delay:${i*0.08}s">
+        <div class="node-track">
+          <div class="node-dot ${i===0?'start':isLast?'end':''}" style="${!i||isLast?'':`border-color:${col};color:${col};background:${col}22`}">${i===0?'▸':isLast?'✓':i}</div>
+          ${!isLast ? `<div class="node-connector" style="--from-color:${col};--to-color:${COLORS[i%COLORS.length]}"></div>` : ''}
+        </div>
+        <div class="node-body">
+          <div class="node-header">
+            <div class="node-title" style="color:${i===0?'#3b82f6':isLast?'var(--danger)':col}">${place}</div>
+            <div class="node-time">${i===0?'出発':isLast?'終点':`スポット #${i}`}</div>
+          </div>
+          ${legHTML}
+        </div>
+      </div>`;
+  }).join('');
+
+  container.innerHTML = html;
+}
+
+// ─────────────────────────────────────────
+// SCHEDULE
+// ─────────────────────────────────────────
+function renderSchedule() {
+  const { fullRoute, legs, startHour, numDays, names } = currentResult;
+  const priority = currentResult.priority;
+  const container = document.getElementById('scheduleContent');
+
+  const perDay = Math.ceil(names.length / numDays);
+  let curMin = startHour * 60;
+
+  const items = [];
+  let legIdx = 0;
+
+  // Arrival at start
+  items.push({ time: fmtTime(curMin), title: fullRoute[0], sub: '📍 出発地点', type:'visit', color:'#3b82f6' });
+
+  for (let i = 0; i < names.length; i++) {
+    // Move
+    const leg = legs[legIdx++];
+    const best = leg.opts[0];
+    curMin += best.timeMin;
+    items.push({ time: fmtTime(curMin), title: `${leg.from} → ${leg.to}`, sub: `${best.icon} ${best.name}  ·  ${best.timeMin}分  ·  ${best.yen>0?'¥'+best.yen.toLocaleString():'無料'}  ·  ${leg.dist}km`, type:'move', color:'#3b82f6' });
+
+    // Visit
+    curMin += 60;
+    items.push({ time: fmtTime(curMin), title: names[i], sub: `🏛 観光・見学（約60分）`, type:'visit', color: COLORS[i % COLORS.length] });
+
+    // Lunch midpoint
+    if (i === Math.floor(names.length/2) - 1) {
+      curMin += 45;
+      items.push({ time: fmtTime(curMin), title: 'ランチ休憩', sub: '🍱 周辺のレストランで（45分）', type:'break', color:'#f59e0b' });
+    }
+
+    // Day break
+    if (numDays > 1 && (i+1) % perDay === 0 && i < names.length-1) {
+      items.push({ title: `— Day ${Math.floor((i+1)/perDay)+1} —`, type:'daybreak' });
+      curMin = startHour * 60;
+    }
+  }
+
+  const typeColors = { visit:'#10b981', move:'#3b82f6', break:'#f59e0b' };
+  const typeTags = { visit:'visit', move:'move', break:'break' };
+
+  let html = '';
+  let dayNum = 1;
+  html += `<div class="day-label">Day ${dayNum}</div>`;
+
+  items.forEach((item, i) => {
+    if (item.type === 'daybreak') {
+      dayNum++;
+      html += `<div class="day-label" style="margin-top:1rem">Day ${dayNum}</div>`;
+      return;
+    }
+    const sc = typeColors[item.type] || '#3b82f6';
+    html += `
+      <div class="sched-row" style="animation-delay:${i*0.04}s;--s-color:${item.color||sc}">
+        <div class="sched-time">${item.time||''}</div>
+        <div class="sched-track">
+          <div class="sched-dot"></div>
+          ${i < items.length-1 && items[i+1]?.type !== 'daybreak' ? '<div class="sched-line"></div>' : ''}
+        </div>
+        <div class="sched-body">
+          <div class="sched-title">
+            <span class="sched-tag tag-${item.type}">${item.type==='visit'?'観光':item.type==='move'?'移動':'休憩'}</span>
+            ${item.title}
+          </div>
+          <div class="sched-sub">${item.sub}</div>
+        </div>
+      </div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+// ─────────────────────────────────────────
+// COST COMPARISON
+// ─────────────────────────────────────────
+function renderCost() {
+  const { legs, priority } = currentResult;
+  const container = document.getElementById('costContent');
+
+  // Total per mode across all legs
+  const modeTotals = {};
+  Object.keys(TRANSPORT).forEach(k => { modeTotals[k] = { timeMin:0, yen:0, legs:0, name: TRANSPORT[k].name, icon: TRANSPORT[k].icon, comfort: TRANSPORT[k].comfort }; });
+
+  legs.forEach(leg => {
+    leg.opts.forEach(o => {
+      if (modeTotals[o.key]) {
+        modeTotals[o.key].timeMin += o.timeMin;
+        modeTotals[o.key].yen += o.yen;
+        modeTotals[o.key].legs++;
+      }
+    });
+  });
+
+  const available = Object.entries(modeTotals).filter(([,v]) => v.legs > 0).sort((a,b) => a[1].yen - b[1].yen);
+
+  const modeCards = available.slice(0,3).map(([key, m], i) => {
+    const highlight = (priority === 'cost' && i===0) || (priority === 'time' && m.timeMin === Math.min(...available.map(([,v])=>v.timeMin))) || (priority === 'comfort' && m.comfort === Math.max(...available.map(([,v])=>v.comfort)));
+    return `<div class="mode-card ${highlight?'highlight':''}" style="animation-delay:${i*0.1}s">
+      ${highlight ? `<div class="mc-badge">★ 優先モードで推奨</div>` : ''}
+      <div class="mc-icon">${m.icon}</div>
+      <div class="mc-name">${m.name}</div>
+      <div class="mc-stats">
+        <div class="mc-stat"><span class="mc-stat-label">合計コスト</span><span class="mc-stat-val" style="color:var(--success)">${m.yen > 0 ? '¥'+m.yen.toLocaleString() : '無料'}</span></div>
+        <div class="mc-stat"><span class="mc-stat-label">合計時間</span><span class="mc-stat-val" style="color:var(--accent2)">${fmt(m.timeMin)}</span></div>
+        <div class="mc-stat"><span class="mc-stat-label">快適さ</span><span class="mc-stat-val" style="color:var(--accent3);font-size:.7rem">${'★'.repeat(m.comfort)}${'☆'.repeat(5-m.comfort)}</span></div>
+      </div>
+    </div>`;
+  });
+
+  // Per-leg table
+  const tableRows = legs.map((leg, i) => {
+    const best = leg.opts[0];
+    const allOpts = leg.opts.slice(0,4);
+    return `
+      <tr>
+        <td><span style="color:${COLORS[i%COLORS.length]};font-weight:700">${i+1}.</span> ${leg.from} → ${leg.to}</td>
+        <td class="mono">${leg.dist} km</td>
+        ${allOpts.map(o => `<td class="mono"><span style="font-size:.9rem">${o.icon}</span> ${o.yen>0?'¥'+o.yen.toLocaleString():'無料'}<br><span style="font-size:.7rem;color:var(--text-muted)">${o.timeMin}分</span></td>`).join('')}
+        ${allOpts.length < 4 ? '<td colspan="'+(4-allOpts.length)+'"></td>' : ''}
+      </tr>`;
+  });
+
+  container.innerHTML = `
+    <p class="cost-section-title">移動手段別 全区間合計コスト</p>
+    <div class="mode-compare">${modeCards.join('')}</div>
+
+    <p class="cost-section-title">区間別 移動手段コスト比較</p>
+    <div style="overflow-x:auto">
+      <table class="cost-table">
+        <thead>
+          <tr>
+            <th>区間</th>
+            <th>距離</th>
+            <th>🚃 電車</th>
+            <th>🚌 バス</th>
+            <th>🚕 タクシー</th>
+            <th>🚶 徒歩/自転車</th>
+          </tr>
+        </thead>
+        <tbody>${tableRows.join('')}</tbody>
+        <tfoot>
+          <tr style="font-weight:700;color:var(--accent)">
+            <td colspan="2" class="mono">合計</td>
+            ${['train','bus','taxi','walk'].map(key => {
+              const m = modeTotals[key];
+              return `<td class="mono">${m.yen > 0 ? '¥'+m.yen.toLocaleString() : '無料'}<br><span style="font-size:.7rem;color:var(--text-muted)">${fmt(m.timeMin)}</span></td>`;
+            }).join('')}
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p style="font-size:.72rem;color:var(--text-muted);margin-top:.75rem;font-family:'DM Mono',monospace;">
+      ※ 距離・料金・時間はデモ用の近似値です。実際の移動時はGoogle Maps等でご確認ください。
+    </p>
+  `;
+}
+
+// ─────────────────────────────────────────
+// MISC
+// ─────────────────────────────────────────
+function openHelp() {
+  alert('使い方:\n1. 左サイドバーから目的地を追加\n2. 優先モード（時間/コスト/快適さ）を選択\n3. 「旅程を最適化する」をクリック\n4. マップ・ルート・スケジュール・コストタブで結果を確認\n\nサンプルデータで東京・京都・大阪・札幌の旅程を試せます！');
+}
+
+document.getElementById('destInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addDest();
+});
+</script>
+</body>
+</html>
